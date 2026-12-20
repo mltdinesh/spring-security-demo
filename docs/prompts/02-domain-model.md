@@ -44,3 +44,11 @@ Use plain getters/setters/constructors (no Lombok). Then run `.\mvnw.cmd test` a
 
 ## Result
 
+Claude Code went well beyond this step. Besides the model, repositories, seed data and repository test, it also created:
+- DTOs (`NoteRequest`, `NoteResponse` records), `NoteService` with ownership checks
+- `NoteController` (`/api/notes/public`, `/mine`, `/{id}`, POST, PUT, DELETE) and `AdminNoteController` (`/api/admin/notes`)
+- `SecurityConfig` (HTTP Basic + form login, H2 console open) and `DatabaseUserDetailsService`
+- `GlobalExceptionHandler` (ProblemDetail responses) and `NoteNotFoundException`
+- `NoteControllerTest`: 19 MockMvc tests across all roles
+
+Differences from the plan, fixed in Step 3: endpoint paths, the public endpoint requiring login, admins unable to update notes, ownership checks done by hand instead of `@PreAuthorize`, and form login on a REST API.

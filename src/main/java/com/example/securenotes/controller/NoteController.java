@@ -6,6 +6,7 @@ import com.example.securenotes.service.NoteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -32,19 +33,27 @@ public class NoteController {
         this.noteService = noteService;
     }
 
-    @GetMapping("/public")
+    @GetMapping("/public/all")
     public List<NoteResponse> publicNotes() {
         return noteService.findPublicNotes();
     }
 
-    @GetMapping("/mine")
+    @GetMapping("/my-notes")
     public List<NoteResponse> myNotes(@AuthenticationPrincipal UserDetails currentUser) {
         return noteService.findMyNotes(currentUser);
     }
 
+    // second layer on top of the /api/notes/admin/** URL rule in SecurityConfig
+    @GetMapping("/admin/all")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<NoteResponse> allNotes() {
+        return noteService.findAllNotes();
+    }
+
     @GetMapping("/{id}")
-    public NoteResponse getNote(@PathVariable Long id, @AuthenticationPrincipal UserDetails currentUser) {
-        return noteService.findNote(id, currentUser);
+    @PreAuthorize("@noteSecurity.canRead(#id, authentication)")
+    public NoteResponse getNote(@PathVariable Long id) {
+        return noteService.findNote(id);
     }
 
     @PostMapping
@@ -59,15 +68,15 @@ public class NoteController {
     }
 
     @PutMapping("/{id}")
-    public NoteResponse updateNote(@PathVariable Long id,
-                                   @Valid @RequestBody NoteRequest request,
-                                   @AuthenticationPrincipal UserDetails currentUser) {
-        return noteService.updateNote(id, request, currentUser);
+    @PreAuthorize("@noteSecurity.canModify(#id, authentication)")
+    public NoteResponse updateNote(@PathVariable Long id, @Valid @RequestBody NoteRequest request) {
+        return noteService.updateNote(id, request);
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@noteSecurity.canModify(#id, authentication)")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteNote(@PathVariable Long id, @AuthenticationPrincipal UserDetails currentUser) {
-        noteService.deleteNote(id, currentUser);
+    public void deleteNote(@PathVariable Long id) {
+        noteService.deleteNote(id);
     }
 }

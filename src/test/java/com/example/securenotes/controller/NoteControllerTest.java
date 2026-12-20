@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -57,28 +58,40 @@ class NoteControllerTest {
     // --- authentication ---
 
     @Test
-    void noCredentials_returns401() throws Exception {
-        mvc.perform(get("/api/notes/public")).andExpect(status().isUnauthorized());
+    void myNotes_withoutCredentials_returns401WithJsonBody() throws Exception {
+        mvc.perform(get("/api/notes/my-notes"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", org.hamcrest.Matchers.startsWith("Basic")))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.title").value("Unauthorized"));
     }
 
     @Test
     void wrongPassword_returns401() throws Exception {
-        mvc.perform(get("/api/notes/public").with(httpBasic("alice", "wrong")))
+        mvc.perform(get("/api/notes/my-notes").with(httpBasic("alice", "wrong")))
                 .andExpect(status().isUnauthorized());
     }
 
     // --- reads ---
 
     @Test
+    void publicNotes_withoutCredentials_returnsAllPublicNotes() throws Exception {
+        mvc.perform(get("/api/notes/public/all"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3));
+    }
+
+    @Test
     void publicNotes_returnsAllPublicNotes() throws Exception {
-        mvc.perform(get("/api/notes/public").with(BOB))
+        mvc.perform(get("/api/notes/public/all").with(BOB))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(3));
     }
 
     @Test
     void myNotes_returnsOnlyOwnNotes() throws Exception {
-        mvc.perform(get("/api/notes/mine").with(ALICE))
+        mvc.perform(get("/api/notes/my-notes").with(ALICE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[*].owner").value(org.hamcrest.Matchers.everyItem(
@@ -157,10 +170,19 @@ class NoteControllerTest {
     }
 
     @Test
-    void adminCannotUpdateOthersNote() throws Exception {
+    void adminCanUpdateOthersNote() throws Exception {
         mvc.perform(put("/api/notes/{id}", noteId("alice", SecurityLevel.PRIVATE)).with(ADMIN)
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("New note"))
+                .andExpect(jsonPath("$.owner").value("alice"));
+    }
+
+    @Test
+    void updateMissingNote_returns404() throws Exception {
+        mvc.perform(put("/api/notes/{id}", 999_999).with(ALICE)
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isNotFound());
     }
 
     // --- delete ---
@@ -187,14 +209,23 @@ class NoteControllerTest {
 
     @Test
     void adminList_forAdmin_returnsAllNotes() throws Exception {
-        mvc.perform(get("/api/admin/notes").with(ADMIN))
+        mvc.perform(get("/api/notes/admin/all").with(ADMIN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(6));
     }
 
     @Test
-    void adminList_forUser_returns403() throws Exception {
-        mvc.perform(get("/api/admin/notes").with(ALICE))
-                .andExpect(status().isForbidden());
+    void adminList_forUser_returns403WithJsonBody() throws Exception {
+        mvc.perform(get("/api/notes/admin/all").with(ALICE))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.title").value("Forbidden"));
+    }
+
+    @Test
+    void adminList_withoutCredentials_returns401() throws Exception {
+        mvc.perform(get("/api/notes/admin/all"))
+                .andExpect(status().isUnauthorized());
     }
 }

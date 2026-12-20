@@ -32,7 +32,7 @@ Each note has a title, content, a security level (`PUBLIC` or `PRIVATE`), an own
 |--------|-------------------------|-----------------------------------|--------------------------------------|
 | GET    | `/api/notes/public/all` | Anyone                            | List all public notes                |
 | GET    | `/api/notes/my-notes`   | Logged-in user                    | List the current user's notes        |
-| GET    | `/api/notes/{id}`       | Owner, admin, or anyone if public | Get one note                         |
+| GET    | `/api/notes/{id}`       | Logged-in user (private notes: owner or admin) | Get one note            |
 | POST   | `/api/notes`            | Logged-in user                    | Create a note owned by the caller    |
 | PUT    | `/api/notes/{id}`       | Owner or admin                    | Update a note                        |
 | DELETE | `/api/notes/{id}`       | Owner or admin                    | Delete a note                        |
@@ -85,9 +85,9 @@ The project is built step by step with Claude Code. Each step's prompt is saved 
 
 1. ✅ Project scaffold
 2. ✅ Domain model, repositories and seed data
-3. ⬜ DTOs, service layer and ownership logic
-4. ⬜ Security configuration (`UserDetailsService`, `SecurityFilterChain`, H2 console access)
-5. ⬜ REST controller with all CRUD endpoints
-6. ⬜ Validation and global exception handling
+3. ✅ DTOs, service layer and ownership logic
+4. ✅ Security configuration (`UserDetailsService`, `SecurityFilterChain`, H2 console access)
+5. ✅ REST controller with all CRUD endpoints
+6. ✅ Validation and global exception handling
 7. ⬜ Integration tests for each role and endpoint
 8. ⬜ Optional: JWT, Swagger/OpenAPI and user registration
