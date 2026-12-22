@@ -30,6 +30,7 @@ public class SecurityConfig {
                         // H2 console is open (it still has its own sa login)
                         .requestMatchers(PathRequest.toH2Console()).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/notes/public/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
                         .requestMatchers("/api/notes/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 // H2 console posts forms without a CSRF token and renders in frames.

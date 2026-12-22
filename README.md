@@ -73,6 +73,19 @@ Controller (REST, DTOs) -> Service (business and ownership rules) -> Repository 
 - API: http://localhost:8080
 - H2 console: http://localhost:8080/h2-console (JDBC URL `jdbc:h2:mem:securenotes`, user `sa`, empty password)
 
+### Register a user
+
+```bash
+curl -i -X POST http://localhost:8080/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"username":"carol","password":"carol1234"}'
+
+# then log in with the new account
+curl -u carol:carol1234 http://localhost:8080/api/notes/my-notes
+```
+
+On Windows PowerShell, call `curl.exe` instead of `curl`, put the command on one line and escape the inner quotes. New accounts always get the `USER` role.
+
 Run the tests:
 
 ```bash
@@ -83,6 +96,8 @@ Run the tests:
 
 The project is built step by step with Claude Code. Each step's prompt is saved in [`docs/prompts/`](docs/prompts/).
 
+For step-by-step manual checks with curl, see [`docs/api-testing.md`](docs/api-testing.md).
+
 1. ✅ Project scaffold
 2. ✅ Domain model, repositories and seed data
 3. ✅ DTOs, service layer and ownership logic
@@ -90,4 +105,7 @@ The project is built step by step with Claude Code. Each step's prompt is saved 
 5. ✅ REST controller with all CRUD endpoints
 6. ✅ Validation and global exception handling
 7. ⬜ Integration tests for each role and endpoint
-8. ⬜ Optional: JWT, Swagger/OpenAPI and user registration
+8. ⬜ Optional extras
+   - ✅ User registration
+   - ⬜ JWT
+   - ⬜ Swagger/OpenAPI

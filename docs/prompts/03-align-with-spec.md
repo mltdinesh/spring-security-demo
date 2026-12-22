@@ -62,3 +62,9 @@ Then run `.\mvnw.cmd test` and report the results.
 
 ## Result
 
+All 25 tests pass (22 controller, 2 repository, 1 context load).
+
+- Endpoints match the spec: `/api/notes/public/all` (permitAll), `/my-notes` (authenticated), `/admin/all` (ADMIN via URL rule and `@PreAuthorize`). AdminNoteController removed.
+- `NoteSecurity` bean (`canRead`, `canModify`) used from `@PreAuthorize`; manual checks removed from NoteService. A missing note returns 404, not 403.
+- Stateless HTTP Basic, form login removed. `ProblemDetailAuthenticationEntryPoint` (401, keeps `WWW-Authenticate: Basic`) and `ProblemDetailAccessDeniedHandler` (403) return `application/problem+json`.
+- New tests: anonymous public list, JSON 401/403 bodies, admin can update others' notes, PUT on a missing note returns 404.
